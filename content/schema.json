@@ -22,6 +22,13 @@
         }
       }
     },
+    "storyPhoto": {
+      "type": "object", "title": "Story photo", "description": "A photo in a polaroid frame with a handwritten caption.", "required": ["photo"],
+      "properties": {
+        "photo": { "$ref": "#/$defs/image" },
+        "caption": { "type": "string", "title": "Caption", "description": "Short handwritten line under the photo. Optional." }
+      }
+    },
     "imageOrNull": {
       "title": "Image",
       "description": "Optional photo.",
@@ -270,8 +277,35 @@
       "type": "object", "title": "Our story", "description": "The love story page.",
       "properties": {
         "teaser": { "type": "string", "title": "Teaser", "description": "One line shown to invite people to read more.", "x-widget": "textarea" },
-        "paragraphs": { "type": "array", "title": "Story paragraphs", "description": "The story, one paragraph per item.", "items": { "type": "string", "title": "Paragraph", "description": "One paragraph.", "x-widget": "textarea" } },
-        "photos": { "type": "array", "title": "Story photos", "description": "Photos shown beside the story.", "items": { "$ref": "#/$defs/image" } }
+        "lede": { "type": "string", "title": "Subtitle", "description": "One line under the page title." },
+        "hero": { "$ref": "#/$defs/storyPhoto" },
+        "message": {
+          "type": "object", "title": "First message card", "description": "A small note shown beside the top photo. Leave the message empty to hide it.",
+          "properties": {
+            "date": { "type": "string", "title": "Date", "description": "Shown above the message, for example April 2026." },
+            "text": { "type": "string", "title": "Message", "description": "The first message, shown as a chat bubble." },
+            "note": { "type": "string", "title": "Handwritten note", "description": "A short line in script under the bubble." }
+          }
+        },
+        "paragraphs": { "type": "array", "title": "Opening paragraphs", "description": "Shown under the top photo, before the chapters.", "items": { "type": "string", "title": "Paragraph", "description": "One paragraph.", "x-widget": "textarea" } },
+        "chapters": {
+          "type": "array", "title": "Chapters", "description": "The story in parts. Photo and text swap sides from one chapter to the next.",
+          "items": {
+            "type": "object", "title": "Chapter", "description": "One part of the story.",
+            "properties": {
+              "title": { "type": "string", "title": "Heading", "description": "For example The first date." },
+              "paragraphs": { "type": "array", "title": "Paragraphs", "description": "One paragraph per item.", "items": { "type": "string", "title": "Paragraph", "description": "One paragraph.", "x-widget": "textarea" } },
+              "photos": { "type": "array", "title": "Photos", "description": "One or two photos shown beside this chapter.", "items": { "$ref": "#/$defs/storyPhoto" } }
+            }
+          }
+        },
+        "closing": {
+          "type": "object", "title": "Closing", "description": "The centred ending under the chapters.",
+          "properties": {
+            "title": { "type": "string", "title": "Heading", "description": "Shown in script, for example The next chapter." },
+            "paragraphs": { "type": "array", "title": "Paragraphs", "description": "One paragraph per item.", "items": { "type": "string", "title": "Paragraph", "description": "One paragraph.", "x-widget": "textarea" } }
+          }
+        }
       }
     },
     "people": {
