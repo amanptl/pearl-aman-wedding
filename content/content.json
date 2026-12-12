@@ -223,33 +223,107 @@
   },
   "story": {
     "teaser": "Every love story is beautiful, but ours is our favourite.",
-    "paragraphs": [
-      "Every love story is beautiful, but ours is our favourite.",
-      "[How you met: a few sentences about the first time Pearl and Aman crossed paths.]",
-      "[The moments in between: trips, inside jokes, the little things that made it feel like home.]",
-      "[The proposal: where, when, and who cried first.]",
-      "Thank you for being part of our story. We can't wait to celebrate the next chapter with you."
-    ],
-    "photos": [
-      {
-        "src": "assets/img/hilton-1.webp",
-        "srcSmall": "assets/img/hilton-1-600.webp",
-        "alt": "Pearl and Aman smiling together in a hotel lobby",
+    "lede": "Every love story is beautiful, but ours is our favourite.",
+    "hero": {
+      "photo": {
+        "src": "assets/img/story-tobermory.webp",
+        "srcSmall": "assets/img/story-tobermory-600.webp",
+        "alt": "Pearl and Aman smiling together above the turquoise water in Tobermory",
         "focal": [
           50,
-          52
+          45
+        ]
+      },
+      "caption": "Tobermory"
+    },
+    "message": {
+      "date": "April 2026",
+      "text": "Hey Pearl, how’s it going?",
+      "note": "where it all began"
+    },
+    "paragraphs": [
+      "It all started with a message in April 2026."
+    ],
+    "chapters": [
+      {
+        "title": "The first date",
+        "paragraphs": [
+          "Six weeks later, we met in Toronto. What was supposed to be one date turned into miles of walking, pizza at Badiali, a sunset by the waterfront, plenty of laughs, and the beginning of something special."
+        ],
+        "photos": [
+          {
+            "photo": {
+              "src": "assets/img/story-badiali.webp",
+              "srcSmall": "assets/img/story-badiali-600.webp",
+              "alt": "Slices of pizza in a Pizzeria Badiali box from our first date",
+              "focal": [
+                50,
+                50
+              ]
+            },
+            "caption": "First date, Pizzeria Badiali"
+          }
         ]
       },
       {
-        "src": "assets/img/peyto-1.webp",
-        "srcSmall": "assets/img/peyto-1-600.webp",
-        "alt": "Pearl and Aman smiling in front of snowy peaks",
-        "focal": [
-          48,
-          58
+        "title": "Toronto to Edmonton",
+        "paragraphs": [
+          "What followed was a long-distance relationship, with plenty of flights, weekend visits and a lot of exploring, from a nine-hour hike at Lion’s Head to beach days."
+        ],
+        "photos": [
+          {
+            "photo": {
+              "src": "assets/img/story-lionshead.webp",
+              "srcSmall": "assets/img/story-lionshead-600.webp",
+              "alt": "The view from the Lion’s Head lookout over turquoise water and cedar forest",
+              "focal": [
+                50,
+                50
+              ]
+            },
+            "caption": "Lion’s Head, 33,000 steps"
+          },
+          {
+            "photo": {
+              "src": "assets/img/peyto-1.webp",
+              "srcSmall": "assets/img/peyto-1-600.webp",
+              "alt": "Pearl and Aman smiling at the top of the Banff Gondola, with snowy peaks behind them",
+              "focal": [
+                48,
+                58
+              ]
+            },
+            "caption": "Banff Gondola"
+          }
+        ]
+      },
+      {
+        "title": "The whiteout",
+        "paragraphs": [
+          "Then came a snowstorm drive from Banff to Jasper, with no cell signal for hundreds of kilometres. Somewhere between the airport goodbyes and the whiteouts, we learned that we make a pretty good team, and that we’d found our person."
+        ],
+        "photos": [
+          {
+            "photo": {
+              "src": "assets/img/story-whiteout.webp",
+              "srcSmall": "assets/img/story-whiteout-600.webp",
+              "alt": "A snowy highway in a whiteout on the drive from Banff to Jasper",
+              "focal": [
+                50,
+                50
+              ]
+            },
+            "caption": "Banff to Jasper, Nov 8"
+          }
         ]
       }
-    ]
+    ],
+    "closing": {
+      "title": "The next chapter",
+      "paragraphs": [
+        "Now, just over a year after that first message, we’re trading long-distance flights for forever. We can’t wait to celebrate with you!"
+      ]
+    }
   },
   "people": [],
   "registry": {
