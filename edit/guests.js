@@ -183,6 +183,7 @@ export function mountGuests(el, api) {
       h("button.btn.small", { type: "button", onclick: exportCsv }, withIcon("download", "Export CSV")),
       h("button.btn.small", { type: "button", onclick: editWaves }, withIcon("users", "Waves")),
       h("button.btn.small", { type: "button", onclick: editTemplates }, withIcon("chat", "Message text")),
+      h("button.btn.small", { type: "button", onclick: changePassphrase }, withIcon("lock", "Passphrase")),
       count);
 
     tbodyHost = h("div.gm-tablewrap");
@@ -366,6 +367,39 @@ export function mountGuests(el, api) {
           api.refreshPreview();
         },
       }],
+    });
+  }
+
+  /** Pick a new guest list passphrase. It takes effect when the guest list is next published. */
+  function changePassphrase() {
+    const field = (label, auto) => h("input", { type: "password", "aria-label": label, placeholder: label, autocomplete: auto });
+    const cur = field("Current passphrase", "current-password");
+    const next = field("New passphrase", "new-password");
+    const again = field("Repeat the new passphrase", "new-password");
+    const note = h("p.dlg-note", { role: "alert" });
+    const pending = !!api.app.newPassphrase;
+    const submit = (close) => {
+      note.className = "dlg-note err";
+      const err = (t) => { note.textContent = t; };
+      if (cur.value !== api.app.passphrase) return err("The current passphrase isn't right.");
+      if (next.value.length < 12) return err("Use at least 12 characters. A few unrelated words work well.");
+      if (next.value === cur.value) return err("The new passphrase is the same as the current one.");
+      if (/^dev-?passphrase$/i.test(next.value.trim())) return err("That passphrase is used by the test suite. Choose another.");
+      if (next.value !== again.value) return err("The two new passphrases don't match.");
+      api.app.setNewPassphrase(next.value);
+      close(true);
+      api.toast("New passphrase set. Publish to lock the guest list with it. Until then the current one still works.", { ms: 7000 });
+    };
+    let closeDlg;
+    [cur, next, again].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(closeDlg); } }));
+    api.dialog({
+      title: "Change the guest list passphrase",
+      body: h("div.unlock",
+        h("p.dlg-msg", "The passphrase locks your households, their personal links, private events and the RSVP admin key. Write the new one down somewhere safe: if it is lost, the guest list cannot be recovered."),
+        pending ? h("p.dlg-note", "A new passphrase is already waiting to be published. Saving another replaces it.") : null,
+        cur, next, again, note),
+      actions: [{ label: "Cancel", value: false }, { label: "Set new passphrase", primary: true, keepOpen: true, onClick: (close) => submit(close) }],
+      onOpen: (d, close) => { closeDlg = close; },
     });
   }
 
