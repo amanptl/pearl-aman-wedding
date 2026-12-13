@@ -226,12 +226,12 @@
     "lede": "Every love story is beautiful, but ours is our favourite.",
     "hero": {
       "photo": {
-        "src": "assets/img/story-tobermory.webp",
-        "srcSmall": "assets/img/story-tobermory-600.webp",
-        "alt": "Pearl and Aman smiling together above the turquoise water in Tobermory",
+        "src": "assets/uploads/3ce564485b0294b3.webp",
+        "srcSmall": "assets/uploads/3ce564485b0294b3-600.webp",
+        "alt": "",
         "focal": [
           50,
-          45
+          44
         ]
       },
       "caption": "Tobermory"
