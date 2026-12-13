@@ -70,6 +70,15 @@ export async function openPublish(app) {
   if (!gh.isConfigured()) { if (!(await openSettings(app))) return; }
   const info = summarize(app.base, app.draft, app.schemaTools.noun);
   const rebuild = app.guestsChanged();
+  const noSide = rebuild ? (app.draft._admin?.households || []).filter((hh) => !hh.side) : [];
+  if (noSide.length) {
+    await app.ui.dialog({
+      title: "Every household needs a side",
+      body: h("p.dlg-msg", `${noSide.length === 1 ? "1 household has" : `${noSide.length} households have`} no side: ${noSide.slice(0, 5).map((hh) => hh.household || "(no name)").join(", ")}${noSide.length > 5 ? "…" : ""}. On the Guests tab, filter by "No side" and pick one for each, then publish.`),
+      actions: [{ label: "Close", value: false, primary: true }],
+    });
+    return;
+  }
   if (rebuild) {
     const n = app.draft._admin?.households?.length || 0;
     const note = `updated the guest list (${n} ${n === 1 ? "household" : "households"})${app.newPassphrase ? ", changed the guest list passphrase" : ""}`;

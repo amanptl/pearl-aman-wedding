@@ -23,6 +23,7 @@ export const sunrise = () => svg(`<path d="M4 17.5h16"/><circle cx="12" cy="14" 
 export const sun = () => svg(`<circle cx="12" cy="12" r="3.2"/><path d="M12 5.5v1.5M12 17v1.5M5.5 12h1.5M17 12h1.5"/>`);
 export const moon = () => svg(`<path d="M15.5 4.8A7.5 7.5 0 1 0 19.2 15.5 6 6 0 0 1 15.5 4.8z"/>`);
 export const hanger = () => svg(`<path d="M12 8.500a2 2 0 1 0-2-2M12 8.500v1.500L3.500 16a1.500 1.500 0 0 0 1 2.700h15a1.500 1.500 0 0 0 1-2.700L12 10"/>`);
+export const walk = () => svg(`<circle cx="13" cy="4.500" r="1.600"/><path d="M10 21l2-6 3 3v3M9 12l1.500-4.500L14 9l2 3M12 15l-1.500-4.500M7 11l2-3.500"/>`);
 export const car = () => svg(`<path d="M5 16.500V17a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-.5M16 16.500V17a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-.5"/><path d="M3.500 16.500v-4l2-5a1.500 1.500 0 0 1 1.400-1h10.200a1.500 1.500 0 0 1 1.400 1l2 5v4z"/><path d="M3.500 12.500h17"/><circle cx="7.500" cy="14.500" r=".6" fill="currentColor"/><circle cx="16.500" cy="14.500" r=".6" fill="currentColor"/>`);
 export const plane = () => svg(`<path d="M10.500 13.500L4 12.500l-1-1.500 6-1.500L6.500 4h2l5.500 4.500 4-1a2 2 0 0 1 1 3.800l-4 1.200L13 19.500l-1.500-.5.500-5.500z"/>`);
 export const bus = () => svg(`<rect x="4" y="4" width="16" height="13" rx="2"/><path d="M4 11h16M7 17v2.500M17 17v2.500"/><circle cx="8" cy="14" r=".7" fill="currentColor"/><circle cx="16" cy="14" r=".7" fill="currentColor"/>`);

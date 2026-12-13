@@ -13,9 +13,9 @@ test("parseCsv handles quotes, commas, CRLF and semicolon-delimited files", () =
 });
 
 test("importRows: presets by name, unknown events, existing households update and keep their code", () => {
-  const rows = parseCsv("household,members,tags,events,plusOnes\nKim Family,Joon Kim; Ha Kim,,Friends,1\nBad,,x,nope,0\nSharma,Raj; New Person,,wedding;reception,0\nLee,Lee,,all,abc");
-  const existing = [hh({ code: "SHARMAXXXX", household: "Sharma", members: [{ id: "m1", name: "Raj" }] })];
-  const r = importRows(rows, { events, presets: DEFAULT_PRESETS, existing });
+  const rows = parseCsv("household,members,tags,events,plusOnes,code\nKim Family,Joon Kim; Ha Kim,,Friends,1,\nBad,,x,nope,0,\nSharma,Raj; New Person,,wedding;reception,0,SHARMAXXXX\nLee,Lee,,all,abc,");
+  const existing = [hh({ code: "SHARMAXXXX", household: "Sharma", side: "Pearl", members: [{ id: "m1", name: "Raj" }] })];
+  const r = importRows(rows, { events, presets: DEFAULT_PRESETS, existing, side: "Pearl" });
   assert.deepEqual(r.rows.map((x) => x.action), ["add", "error", "update", "error"]);
   assert.deepEqual(r.rows[0].data.eventIds, ["wedding"]);
   assert.ok(r.rows[0].data.tags.includes("friends"));
@@ -31,6 +31,7 @@ test("importRows: presets by name, unknown events, existing households update an
 
 test("importRows rejects a file without the required columns", () => {
   assert.match(importRows(parseCsv("foo,bar\n1,2"), { events, presets: [], existing: [] }).headerErrors.join(), /household/);
+  assert.match(importRows(parseCsv("household,guests\nA,1"), { events, presets: [], existing: [] }).headerErrors.join(), /whose list/);
 });
 
 test("presets: * means every event; unknown ids are dropped", () => {
@@ -119,15 +120,15 @@ test("daysUntil counts whole local days, negative once passed", () => {
 });
 
 test("importRows: a guests column sets seats; names are optional; plusOnes files still work", () => {
-  const r = importRows(parseCsv("household,guests,members,events\nPatel Family,5,,all\nKim,0,,all\nLee,x,,all"), { events, presets: [], existing: [] });
+  const r = importRows(parseCsv("household,guests,members,events\nPatel Family,5,,all\nKim,0,,all\nLee,x,,all"), { events, presets: [], existing: [], side: "Pearl" });
   assert.deepEqual(r.rows.map((x) => x.action), ["add", "error", "error"]);
   assert.equal(r.rows[0].data.seats, 5);
   assert.deepEqual(r.rows[0].data.eventSeats.wedding, 5);
   assert.match(r.rows[1].errors.join(), /Guests must be/);
-  const old = importRows(parseCsv("household,members,events,plusOnes\nShah,Ravi Shah; Mina Shah,all,1"), { events, presets: [], existing: [] });
+  const old = importRows(parseCsv("household,members,events,plusOnes\nShah,Ravi Shah; Mina Shah,all,1"), { events, presets: [], existing: [], side: "Pearl" });
   assert.equal(old.rows[0].data.seats, 3);
   assert.equal(applyImport([], r.rows)[0].seats, 5);
-  const per = importRows(parseCsv("household,events\nDesai,mehndi:4; wedding:2"), { events, presets: [], existing: [] });
+  const per = importRows(parseCsv("household,events\nDesai,mehndi:4; wedding:2"), { events, presets: [], existing: [], side: "Pearl" });
   assert.equal(per.rows[0].action, "add");
   assert.deepEqual(per.rows[0].data.eventSeats, { mehndi: 4, wedding: 2 });
   assert.equal(per.rows[0].data.seats, 4);
@@ -138,12 +139,12 @@ test("importRows: a guests column sets seats; names are optional; plusOnes files
 
 test("Excel template grid uses event name columns, or classic CSV columns when there are no events", () => {
   const withEvents = householdsTemplateGrid([{ id: "mehendi", name: "Mehendi" }, { id: "wedding", name: "Wedding Ceremony" }]);
-  assert.deepEqual(withEvents[0], ["household", "members", "side", "wave", "tags", "Mehendi", "Wedding Ceremony", "code", "personal link"]);
+  assert.deepEqual(withEvents[0], ["household", "members", "wave", "tags", "Mehendi", "Wedding Ceremony", "code", "personal link"]);
   assert.equal(withEvents[1][0], "Sharma Family");
-  assert.deepEqual(withEvents[1].slice(5, 7), ["4", "4"]);
-  assert.deepEqual(withEvents[2].slice(5, 7), ["0", "2"]);
+  assert.deepEqual(withEvents[1].slice(4, 6), ["4", "4"]);
+  assert.deepEqual(withEvents[2].slice(4, 6), ["0", "2"]);
   const bare = householdsTemplateGrid([{ id: "wedding", name: "Wedding" }], { examples: false });
-  assert.deepEqual(bare, [["household", "members", "side", "wave", "tags", "Wedding", "code", "personal link"]]);
+  assert.deepEqual(bare, [["household", "members", "wave", "tags", "Wedding", "code", "personal link"]]);
   assert.deepEqual(householdsTemplateGrid([])[0], ["household", "guests", "members", "tags", "events"]);
   const guide = householdsGuideGrid([{ id: "wedding", name: "Wedding" }], DEFAULT_PRESETS);
   assert.match(guide.map((r) => r[0]).join("\n"), /Wedding/);
@@ -167,7 +168,7 @@ test("sheetToImportRows: event name columns become per-event counts; classic hea
   assert.deepEqual(adapted.rows[2], ["Lee", "", "", "friends", "wedding:1", "", "", ""]);
   assert.equal(adapted.rows.length, 3);
 
-  const imported = importRows(adapted.rows, { events, presets: DEFAULT_PRESETS, existing: [] });
+  const imported = importRows(adapted.rows, { events, presets: DEFAULT_PRESETS, existing: [], side: "Pearl" });
   assert.deepEqual(imported.rows.map((r) => r.action), ["add", "add"]);
   assert.deepEqual(imported.rows[0].data.eventSeats, { mehndi: 4, wedding: 2 });
   assert.equal(imported.rows[0].data.seats, 4);
@@ -236,7 +237,7 @@ test("import: the code ties a row to its household (rename keeps the link); new 
   assert.deepEqual(r.rows[0].changes, ["renamed from Sharma Family", "+ Priya", "Wedding 2 → 3"]);
   assert.equal(r.rows[0].data.wave, "w1"); // blank wave keeps what it had
   assert.deepEqual([r.rows[1].data.side, r.rows[1].data.wave], ["Pearl", "w2"]);
-  assert.deepEqual(r.removals, []); // merge never removes
+  assert.deepEqual(r.removals.map((x) => x.code), ["PEARLKAPOR", "PEARLHELDX"]); // the file is Pearl's whole list
   const out = applyImport(list(), r.rows);
   const sh = out.find((x) => x.code === "PEARLSHRMA");
   assert.equal(sh.household, "Sharma Parivar");
@@ -246,26 +247,36 @@ test("import: the code ties a row to its household (rename keeps the link); new 
   assert.deepEqual([mehta.side, mehta.wave], ["Pearl", "w2"]);
 });
 
-test("import: the other side's household is never overwritten or duplicated by name", () => {
-  const r = importRows(sheet([["Patel Family", "", "", "", "", "2", "", ""]]), { events, existing: list(), waves: W, side: "Pearl", sides });
-  assert.equal(r.rows[0].action, "error");
-  assert.match(r.rows[0].errors.join(), /Already on Aman's side list/);
-  const mine = importRows(sheet([["Patel Family", "", "Aman", "", "", "4", "", ""]]), { events, existing: list(), waves: W, side: "Pearl", sides });
-  assert.equal(mine.rows[0].action, "same"); // the side cell says it's Aman's, and nothing changed
+test("import: names never match; rows without a code are new, and the other side's codes are refused", () => {
+  const r = importRows(sheet([
+    ["Sharma Family", "Raj", "", "", "", "2", "PEARLSHRMA", ""],
+    ["Sharma Family", "", "", "", "", "3", "", ""],
+    ["Sharma Family", "", "", "", "", "1", "", ""],
+    ["Patel Family", "", "Aman", "", "", "2", "", ""],
+  ]), { events, existing: list(), waves: W, side: "Pearl", sides });
+  assert.deepEqual(r.rows.map((x) => x.action), ["same", "add", "add", "add"]);
+  assert.deepEqual(r.rows.map((x) => x.data.side), ["Pearl", "Pearl", "Pearl", "Pearl"]); // the side column is ignored
+  const out = applyImport(list(), r.rows, { removals: r.removals });
+  assert.equal(out.filter((x) => x.household === "Sharma Family").length, 3);
+  assert.equal(new Set(out.map((x) => x.code)).size, out.length);
+  assert.ok(out.some((x) => x.code === "AMANPATELX")); // Aman's Patel Family untouched
+  const theirs = importRows(sheet([["Patel Family", "", "", "", "", "4", "AMANPATELX", ""]]), { events, existing: list(), waves: W, side: "Pearl", sides });
+  assert.match(theirs.rows[0].errors.join(), /on Aman's side list/);
+  assert.ok(!theirs.removals.some((x) => x.code === "AMANPATELX"));
 });
 
 test("import: replace removes only that side's households missing from the file, and flags live links", () => {
   const r = importRows(sheet([
     ["Sharma Family", "Raj", "", "", "", "2", "PEARLSHRMA", ""],
     ["Bad", "", "", "Nope", "", "2", "PEARLKAPOR", ""],
-  ]), { events, existing: list(), waves: W, side: "Pearl", mode: "replace", sides });
+  ]), { events, existing: list(), waves: W, side: "Pearl", sides });
   assert.deepEqual(r.rows.map((x) => x.action), ["same", "error"]);
   assert.match(r.rows[1].errors.join(), /No wave called "Nope" \(waves: Close family, Second round\)/);
   // Kapoor is on a problem row, so it stays; Patel is Aman's, so it stays; Held is removed (and its link was never live)
   assert.deepEqual(r.removals, [{ code: "PEARLHELDX", household: "Held Family", side: "Pearl", live: false }]);
   const out = applyImport(list(), r.rows, { removals: r.removals });
   assert.deepEqual(out.map((x) => x.code), ["PEARLSHRMA", "PEARLKAPOR", "AMANPATELX"]);
-  const live = importRows(sheet([]), { events, existing: list(), waves: W, side: "Aman", mode: "replace", sides });
+  const live = importRows(sheet([]), { events, existing: list(), waves: W, side: "Aman", sides });
   assert.deepEqual(live.removals.map((x) => [x.code, x.live]), [["AMANPATELX", true]]);
 });
 
@@ -280,11 +291,10 @@ test("import: unknown code, duplicate rows, wave none, and the filled-in sheet r
   assert.equal(r.rows[1].action, "same");
   assert.match(r.rows[2].errors.join(), /twice|Same household as row 3/);
   const two = importRows(sheet([["Kapoor Family", "", "", "", "", "3", "PEARLKAPOR", ""], ["kapoor family", "", "", "", "", "1", "", ""]]), { events, existing: list(), waves: W, side: "Pearl", sides });
-  assert.deepEqual(two.rows.map((x) => x.action), ["update", "error"]);
-  assert.match(two.rows[1].errors.join(), /Same household as row 2/);
-  assert.deepEqual(r.rows[3].changes, ["wave: Close family"]);
+  assert.deepEqual(two.rows.map((x) => x.action), ["update", "add"]);
+  assert.deepEqual([r.rows[3].action, r.rows[3].data.wave], ["add", "w1"]);
   const grid = householdsTemplateGrid(events, { households: list().slice(0, 2), waves: W, linkFor: (h) => `L/${h.code}` });
-  assert.deepEqual(grid[1], ["Sharma Family", "Raj", "Pearl", "Close family", "", "0", "0", "2", "0", "PEARLSHRMA", "L/PEARLSHRMA"]);
+  assert.deepEqual(grid[1], ["Sharma Family", "Raj", "Close family", "", "0", "0", "2", "0", "PEARLSHRMA", "L/PEARLSHRMA"]);
   const back = importRows(sheetToImportRows(grid, { events }).rows, { events, existing: list(), waves: W, side: "Pearl", sides });
   assert.deepEqual(back.rows.map((x) => x.action), ["same", "same"]);
 });

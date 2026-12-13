@@ -170,8 +170,10 @@ The backend upserts one row per (code, eventId) in the **Responses** sheet (`inv
              notes: [] /* e.g. "Phone-free ceremony" */, photo: Image|null,
              visibility: "public"|"private", rsvp: true|false, shuttle: true|false }],
   hotels: [{ id, name, type: "block"|"nearby", recommended, photo: Image|null, rate, rateNote,
-             bookingUrl, groupCode, bookBy: "2027-06-01", address, lat, lng, phone,
-             perks: [], driveMinutes: { [eventId]: number } /* overrides */, notes }],
+             bookingUrl, groupCode, bookBy: "2027-06-01", checkIn: "2027-07-23", checkOut: "2027-07-26",
+             address, lat, lng, phone, perks: [], driveMinutes: { [eventId]: number } /* overrides */,
+             travelTimes: [{ venue /* text in the venue's name or address */, minutes, walk }] /* beats driveMinutes */,
+             notes }],
   travel: { intro,
             airports: [{ id, code, name, primary, driveMinutes, tips }],
             gettingAround: [{ id, title, text }],      // rideshare, car rental, transit
