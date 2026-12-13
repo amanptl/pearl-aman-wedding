@@ -170,7 +170,9 @@ export default {
     const small = (wedding ? lines.small : lines.celebrationSmall) || lines.small || "";
     const edit = isEdit();
     const due = dueLabel(ctx);
-    const greeting = displayGreeting(ctx.guest?.greeting);
+    // The household name with "Dear" in front, however the stored greeting begins.
+    const name = displayGreeting(ctx.guest?.greeting);
+    const greeting = name ? `Dear ${name}` : "";
     root.classList.add("page-home");
     root.innerHTML = html`
       <h1 class="visually-hidden">${site.couple.first} &amp; ${site.couple.second} are getting married in ${site.city || ""}, ${range}</h1>

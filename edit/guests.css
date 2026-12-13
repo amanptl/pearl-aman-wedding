@@ -169,7 +169,7 @@ tr.gm-total > * { background: #fafafc; }
 /* Side column, download choices and import options */
 .gm-table .c-side { min-width: 92px; }
 .gm-table .c-side select { width: 100%; }
-.gm-dl, .gm-modes { display: grid; gap: 6px; }
+.gm-dl { display: grid; gap: 6px; }
 .gm-opt { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; font-size: 13px; }
 .gm-opt:has(input:checked) { border-color: var(--accent-bright); background: var(--accent-soft); }
 .gm-opt:has(input:disabled) { opacity: .55; cursor: default; }

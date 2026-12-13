@@ -126,7 +126,60 @@
         "On-site restaurant"
       ],
       "driveMinutes": {},
-      "notes": "Placeholder while we finalize hotels. A few minutes from the Grand Imperial."
+      "notes": "",
+      "travelTimes": [
+        {
+          "venue": "Grand Imperial",
+          "walk": true
+        },
+        {
+          "venue": "Council of India",
+          "minutes": 11
+        }
+      ]
+    },
+    {
+      "id": "hotel-wyndham",
+      "name": "Wyndham Edmonton Hotel & Conference Centre",
+      "type": "block",
+      "recommended": false,
+      "photo": {
+        "src": "assets/img/wyndham-edm.webp",
+        "srcSmall": "assets/img/wyndham-edm-600.webp",
+        "alt": "The covered front entrance of the Wyndham Edmonton Hotel, with the Wyndham sign above it",
+        "focal": [
+          45,
+          55
+        ]
+      },
+      "rate": "",
+      "rateNote": "",
+      "bookingUrl": "https://www.wyndhamhotels.com/hotels/57494?checkInDate=07/23/2027&checkOutDate=07/26/2027&groupCode=072327PEA",
+      "groupCode": "072327PEA",
+      "bookBy": "2027-06-23",
+      "checkIn": "2027-07-23",
+      "checkOut": "2027-07-26",
+      "address": "4440 Gateway Blvd NW, Edmonton, AB T6H 5C2",
+      "lat": 53.48262,
+      "lng": -113.493775,
+      "phone": "+1 825 901 4946",
+      "perks": [
+        "Free breakfast",
+        "Free heated parking",
+        "Saltwater pool"
+      ],
+      "driveMinutes": {},
+      "travelTimes": [
+        {
+          "venue": "Council of India",
+          "minutes": 5
+        },
+        {
+          "venue": "Grand Imperial",
+          "minutes": 12
+        }
+      ],
+      "notes": ""
     }
   ],
   "travel": {
@@ -223,7 +276,7 @@
   },
   "story": {
     "teaser": "Every love story is beautiful, but ours is our favourite.",
-    "lede": "Every love story is beautiful, but ours is our favourite.",
+    "lede": "",
     "hero": {
       "photo": {
         "src": "assets/uploads/3ce564485b0294b3.webp",
@@ -237,9 +290,9 @@
       "caption": "Tobermory"
     },
     "message": {
-      "date": "April 2026",
-      "text": "Hey Pearl, how’s it going?",
-      "note": "where it all began"
+      "date": "",
+      "text": "",
+      "note": ""
     },
     "paragraphs": [
       "It all started with a message in April 2026."
@@ -268,7 +321,7 @@
       {
         "title": "Toronto to Edmonton",
         "paragraphs": [
-          "What followed was a long-distance relationship, with plenty of flights, weekend visits and a lot of exploring, from a nine-hour hike at Lion’s Head to beach days."
+          "What followed was a long-distance relationship between Toronto and Edmonton, with plenty of flights, weekend visits, and a lot of exploring. From a 9-hour hike and beach days to winter whiteouts in the Rockies, we quickly learned that we make a pretty good team."
         ],
         "photos": [
           {
@@ -285,26 +338,6 @@
           },
           {
             "photo": {
-              "src": "assets/img/peyto-1.webp",
-              "srcSmall": "assets/img/peyto-1-600.webp",
-              "alt": "Pearl and Aman smiling at the top of the Banff Gondola, with snowy peaks behind them",
-              "focal": [
-                48,
-                58
-              ]
-            },
-            "caption": "Banff Gondola"
-          }
-        ]
-      },
-      {
-        "title": "The whiteout",
-        "paragraphs": [
-          "Then came a snowstorm drive from Banff to Jasper, with no cell signal for hundreds of kilometres. Somewhere between the airport goodbyes and the whiteouts, we learned that we make a pretty good team, and that we’d found our person."
-        ],
-        "photos": [
-          {
-            "photo": {
               "src": "assets/img/story-whiteout.webp",
               "srcSmall": "assets/img/story-whiteout-600.webp",
               "alt": "A snowy highway in a whiteout on the drive from Banff to Jasper",
@@ -314,6 +347,26 @@
               ]
             },
             "caption": "Banff to Jasper, Nov 8"
+          }
+        ]
+      },
+      {
+        "title": "Our person",
+        "paragraphs": [
+          "Somewhere between the airport goodbyes, spontaneous adventures, and countless miles travelled, we knew we had found our person."
+        ],
+        "photos": [
+          {
+            "photo": {
+              "src": "assets/img/peyto-1.webp",
+              "srcSmall": "assets/img/peyto-1-600.webp",
+              "alt": "Pearl and Aman smiling at the top of the Banff Gondola, with snowy peaks behind them",
+              "focal": [
+                48,
+                58
+              ]
+            },
+            "caption": "Banff Gondola"
           }
         ]
       }

@@ -236,7 +236,7 @@ html[data-film="idle"] .env-sheen { opacity: 1; animation: env-sheen 5.5s cubic-
 
 /* ---------- Welcome block (below the artwork board) ---------- */
 [data-page="home"] .welcome { padding-top: var(--space-xl); }
-[data-page="home"] .welcome-greeting { color: var(--burgundy); }
+[data-page="home"] .welcome-greeting { color: var(--burgundy); text-wrap: balance; }
 [data-page="home"] .welcome-when { display: flex; flex-direction: column; align-items: center; gap: var(--space-3xs); font-size: var(--step-1); }
 [data-page="home"] .welcome-dates { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--step-2); line-height: 1.15; text-wrap: balance; }
 [data-page="home"] .countdown { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-s) var(--space-m); font-family: var(--font-display); }

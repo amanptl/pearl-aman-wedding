@@ -195,6 +195,8 @@
           "bookingUrl": { "type": "string", "format": "uri", "title": "Booking link", "description": "Link to the group booking page." },
           "groupCode": { "type": "string", "title": "Group code", "description": "Code guests mention or enter when booking." },
           "bookBy": { "type": "string", "format": "date", "title": "Book by", "description": "Last day to get the group rate." },
+          "checkIn": { "type": "string", "format": "date", "title": "Block check-in", "description": "First night of the room block. With check-out, shows the block dates on the card." },
+          "checkOut": { "type": "string", "format": "date", "title": "Block check-out", "description": "Check-out day of the room block." },
           "address": { "type": "string", "title": "Street address", "description": "Hotel address." },
           "lat": { "type": "number", "title": "Latitude", "description": "Latitude for maps.", "minimum": -90, "maximum": 90 },
           "lng": { "type": "number", "title": "Longitude", "description": "Longitude for maps.", "minimum": -180, "maximum": 180 },
@@ -203,6 +205,17 @@
           "driveMinutes": {
             "type": "object", "title": "Drive times", "description": "Optional manual drive times in minutes, by event id. Overrides the automatic estimate.",
             "additionalProperties": { "type": "number", "title": "Minutes", "description": "Drive time in minutes." }
+          },
+          "travelTimes": {
+            "type": "array", "title": "Travel times to venues", "description": "Fixed travel time from this hotel to each venue. Guests see one line per venue they have events at, naming only their own events. Overrides drive times and the automatic estimate.",
+            "items": {
+              "type": "object", "title": "Travel time", "description": "Travel time to one venue.",
+              "properties": {
+                "venue": { "type": "string", "title": "Venue", "description": "Part of the venue's name or address as written on its events, e.g. Grand Imperial." },
+                "minutes": { "type": "number", "title": "Minutes", "description": "Drive time in minutes.", "minimum": 0 },
+                "walk": { "type": "boolean", "title": "Walkable", "description": "Show \"A short walk to\" instead of a drive time." }
+              }
+            }
           },
           "notes": { "type": "string", "title": "Notes", "description": "Anything else guests should know.", "x-widget": "textarea" }
         }

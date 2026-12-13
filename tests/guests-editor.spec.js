@@ -628,7 +628,7 @@ test.describe("invitation waves", () => {
 });
 
 test.describe("Excel by side", () => {
-  test("each side downloads its own list, edits it and uploads it back; replace only touches that side", async ({ page }) => {
+  test("each side downloads its own list, edits it and uploads it back; the upload replaces only that side", async ({ page }) => {
     await openEditor(page);
     await unlock(page);
     await page.click('[data-tab="guests"]');
@@ -648,11 +648,11 @@ test.describe("Excel by side", () => {
     const XLSX = loadXlsx();
     const wb = XLSX.read(fs.readFileSync(await dl.path()), { type: "buffer" });
     const grid = XLSX.utils.sheet_to_json(wb.Sheets.Households, { header: 1, defval: "" });
-    expect(grid[0].slice(0, 5)).toEqual(["household", "members", "side", "wave", "tags"]);
+    expect(grid[0].slice(0, 4)).toEqual(["household", "members", "wave", "tags"]);
     expect(grid.slice(1).map((r) => r[grid[0].indexOf("code")])).toEqual([mine.code]); // only Pearl's side
     expect(wb.SheetNames).toEqual(["Households", "How to fill"]);
 
-    // Edit it: rename the household (same code) and add a new one, then upload as "add and update"
+    // Edit it: rename the household (same code) and add a new one (no code), then upload it as Pearl's list
     const ci = grid[0].indexOf("code");
     const first = evs[0];
     const ei = grid[0].indexOf(first.name || first.id);
@@ -675,7 +675,6 @@ test.describe("Excel by side", () => {
 
     // Replace Pearl's list with a file that only has Mehta: Renamed Family is removed (after ticking the warning), Aman's stays
     await upload([edited[0], [...edited[2].slice(0, ci), mehta.code, ""]], "pearl.xlsx");
-    await dlg.getByRole("radio", { name: /Replace Pearl's side list/ }).check();
     await expect(prev).toContainText("1 to remove");
     const go = dlg.getByRole("button", { name: /^Import .* and remove 1$/ });
     await expect(go).toBeDisabled();

@@ -89,7 +89,7 @@ export function createSchemaTools(root) {
     if (v == null) return "";
     if (typeof v === "string") return v.length > 40 ? v.slice(0, 38) + "…" : v;
     if (typeof v !== "object") return String(v);
-    const t = String(v.name ?? v.title ?? v.q ?? v.label ?? v.city ?? v.household ?? v.code ?? v.id ?? v.eventId ?? "");
+    const t = String(v.name ?? v.title ?? v.q ?? v.label ?? v.city ?? v.household ?? v.code ?? v.venue ?? v.id ?? v.eventId ?? "");
     return t.length > 40 ? t.slice(0, 38) + "…" : t;
   }
 

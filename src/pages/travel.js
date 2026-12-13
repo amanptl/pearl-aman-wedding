@@ -34,25 +34,49 @@ function joinNames(names) {
   return n.slice(0, -1).join(", ") + " & " + n[n.length - 1];
 }
 
+/** A hotel's fixed travel time to a venue: the first `travelTimes` entry whose text appears in the venue's name or address. */
+function fixedTime(h, venue) {
+  const hay = `${venue.name || ""} ${venue.address || ""}`.toLowerCase();
+  return (h.travelTimes || []).find((t) => t?.venue && hay.includes(String(t.venue).trim().toLowerCase()));
+}
+
+/** One line per venue the viewer has events at. Only the viewer's own events are named. */
 function driveList(h, groups) {
   const rows = [];
   for (const g of groups) {
+    const name = joinNames(g.events.map((e) => e.name));
+    const fixed = fixedTime(h, g.venue);
+    if (fixed?.walk) { rows.push({ min: 0, walk: true, name }); continue; }
+    if (fixed && Number.isFinite(+fixed.minutes) && fixed.minutes !== "" && fixed.minutes !== null) { rows.push({ min: +fixed.minutes, name }); continue; }
     const override = g.events.map((e) => h.driveMinutes?.[e.id]).find((m) => Number.isFinite(+m) && m !== null && m !== "");
     const min = override != null ? +override : driveEstimate(h, g.venue);
     // Over two hours is not a drive between a wedding hotel and its venues; it means the pins are wrong or placeholders.
-    if (Number.isFinite(min) && min <= 120) rows.push({ min, name: joinNames(g.events.map((e) => e.name)) });
+    if (Number.isFinite(min) && min <= 120) rows.push({ min, name });
   }
+  // Closest first; with more than one venue, the closest line is emphasised.
+  rows.sort((a, b) => a.min - b.min);
+  if (rows.length > 1 && rows[0].min < rows[1].min) rows[0].near = true;
   return rows;
 }
 
 function drives(rows) {
   if (!rows.length) return "";
-  const li = (r) => html`<li>${icon.car()}<span>~${r.min} min to ${r.name}</span></li>`;
+  const li = (r) => html`<li class="${r.near ? "is-near" : ""}">${r.walk ? icon.walk() : icon.car()}<span>${r.walk ? "A short walk to" : `~${r.min} min to`} ${r.name}</span></li>`;
   const head = rows.slice(0, 3), rest = rows.slice(3);
   return html`<div class="drives">
-    <ul class="drives-list" aria-label="Drive times">${head.map(li)}</ul>
+    <ul class="drives-list" aria-label="Travel times">${head.map(li)}</ul>
     ${rest.length ? html`<details class="drives-more"><summary>${rest.length} more venue${rest.length > 1 ? "s" : ""}</summary><ul class="drives-list">${rest.map(li)}</ul></details>` : ""}
   </div>`;
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** "Fri, Jul 23 → Mon, Jul 26 · 3 nights" from the block's check-in and check-out dates. */
+function stayDates(h, ctx) {
+  if (!DATE.test(h.checkIn || "") || !DATE.test(h.checkOut || "")) return "";
+  const nights = Math.round((Date.parse(h.checkOut) - Date.parse(h.checkIn)) / 864e5);
+  if (!(nights > 0)) return "";
+  const d = (x) => formatDate(x + "T12:00", ctx.tz, "short");
+  return html`<p class="hotel-dates">${d(h.checkIn)} <span aria-hidden="true">→</span><span class="visually-hidden">to</span> ${d(h.checkOut)} · ${nights} night${nights > 1 ? "s" : ""}</p>`;
 }
 
 function deadline(h, ctx) {
@@ -74,9 +98,11 @@ function blockBox(h, ctx, p) {
   }
   return html`<div class="hotel-block">
     <p class="hotel-block-label">Wedding room block</p>
+    ${stayDates(h, ctx)}
     ${showField(h.rate) ? html`<p class="hotel-rate"><span class="rate" ${editAttrs("text", p("rate"), { placeholder: "Add rate" })}>${h.rate || ""}</span>${showField(h.rateNote) ? html` <span class="muted rate-note" ${editAttrs("text", p("rateNote"), { placeholder: "Add rate note" })}>${h.rateNote || ""}</span>` : ""}</p>` : ""}
     ${deadline(h, ctx)}
     ${showField(h.groupCode) ? html`<div class="code-row"><span class="code-label">Group code</span><span class="code-pill"><code class="code" ${editAttrs("text", p("groupCode"), { placeholder: "Add group code" })}>${h.groupCode || ""}</code>${h.groupCode ? html`<button class="btn btn--small code-copy" type="button" data-copy="${h.groupCode}" aria-label="Copy group code for ${h.name}">${icon.copy()}Copy</button>` : ""}</span></div>` : ""}
+    ${h.groupCode && safeUrl(h.bookingUrl).toLowerCase().includes(String(h.groupCode).trim().toLowerCase()) ? html`<p class="hotel-block-note">Book now fills in the code for you.</p>` : ""}
   </div>`;
 }
 
@@ -230,7 +256,7 @@ export default {
       <section class="section section--ivory trav-section" id="stay" aria-labelledby="stay-h">
         <div class="container trav-wrap stack stack--l">
           <header class="sec-head"><h2 class="display display--l" id="stay-h">Where to Stay</h2><p class="muted sec-intro">${stayIntro}</p></header>
-          ${block.length || edit ? html`<div class="hotel-list" ${listAttrs("hotels")}>${block.map(({ h, i }) => blockCard(h, i, ctx, groups))}</div>` : ""}
+          ${block.length || edit ? html`<div class="hotel-list${block.length > 1 ? " is-pair" : ""}" ${listAttrs("hotels")}>${block.map(({ h, i }) => blockCard(h, i, ctx, groups))}</div>` : ""}
           ${nearby.length || (edit && !block.length) ? html`<div class="stack">
             <h3 class="sub-title">Other nearby options</h3>
             <ul class="nearby card card--flat" ${listAttrs("hotels")}>${nearby.map(({ h, i }) => nearbyItem(h, i, groups))}</ul>

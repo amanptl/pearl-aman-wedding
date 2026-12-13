@@ -68,10 +68,10 @@ async function boot() {
 
   /* ---------- state changes ---------- */
   const adminDirty = () => !!draft._admin && JSON.stringify(draft._admin) !== JSON.stringify(app.adminBase?.admin);
-  const dirtyNow = () => JSON.stringify(cleanContent(draft)) !== JSON.stringify(cleanContent(app.base)) || adminDirty();
+  const dirtyNow = () => JSON.stringify(cleanContent(draft)) !== JSON.stringify(cleanContent(app.base)) || adminDirty() || !!app.newPassphrase;
   /** The draft's private events, in a stable order (what goes into the encrypted bundle). */
   app.privateEvents = () => GL.sortEvents(cleanContent(draft).events.filter(GL.isPrivate));
-  app.guestsChanged = () => !!app.unlocked && (app.adminIsNew || adminDirty() || JSON.stringify(app.privateEvents()) !== JSON.stringify(app.adminBase?.privateEvents || [])
+  app.guestsChanged = () => !!app.unlocked && (app.adminIsNew || adminDirty() || !!app.newPassphrase || JSON.stringify(app.privateEvents()) !== JSON.stringify(app.adminBase?.privateEvents || [])
     || (draft?.site?.nameLookup === true) !== (app.base?.site?.nameLookup === true)); // switching name lookup rebuilds (or drops) the name index
   let saveTimer = 0;
   function saveNow() {
@@ -172,6 +172,7 @@ async function boot() {
       draft._admin = clone(adminState.admin);
       app.adminBase = { admin: clone(adminState.admin), privateEvents: clone(adminState.privateEvents) };
       app.adminCt = adminState.ct; app.adminIsNew = false;
+      if (app.newPassphrase) { app.passphrase = app.newPassphrase; app.newPassphrase = ""; safe(() => sessionStorage.setItem(PASS_KEY, app.passphrase)); }
     }
     history.clear(); clearDraft(); app.savedAt = 0;
     afterChange({ render: "now" });
@@ -471,7 +472,7 @@ async function boot() {
 
   /* ---------- guest list: private events + households (encrypted in admin.enc.json) ---------- */
   const PASS_KEY = "pa.editor.pass.v1"; // sessionStorage only: gone when the tab closes
-  app.unlocked = false; app.passphrase = ""; app.adminBase = null; app.adminCt = null; app.adminIsNew = false;
+  app.unlocked = false; app.passphrase = ""; app.newPassphrase = ""; app.adminBase = null; app.adminCt = null; app.adminIsNew = false;
   const normAdmin = (b) => ({ households: clone(b.households || []), presets: b.presets, waves: b.waves, waTemplate: b.waTemplate, waReminder: b.waReminder, rsvpAdminKey: b.rsvpAdminKey });
   function showLock() { $("#lock-banner").hidden = app.unlocked; }
 
@@ -491,6 +492,7 @@ async function boot() {
     app.adminCt = adminJson?.ct || null;
     app.adminIsNew = !!isNew;
     app.passphrase = passphrase;
+    app.newPassphrase = "";
     safe(() => sessionStorage.setItem(PASS_KEY, passphrase));
     const addMissing = (c) => {
       const have = new Set(c.events.map((e) => e.id));
@@ -559,6 +561,12 @@ async function boot() {
       onOpen: (d, close) => { closeDlg = close; },
     });
     return ok === true;
+  };
+  /** A new passphrase waits here until the next publish re-locks the guest list with it; the old one keeps working until then. */
+  app.setNewPassphrase = (pass) => {
+    app.newPassphrase = pass || "";
+    app.dirty = dirtyNow();
+    renderStatus();
   };
   $("#unlock-btn").addEventListener("click", () => app.requestUnlock());
   showLock();

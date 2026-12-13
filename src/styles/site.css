@@ -986,7 +986,7 @@ html[data-film="idle"] .env-sheen { opacity: 1; animation: env-sheen 5.5s cubic-
 
 /* ---------- Welcome block (below the artwork board) ---------- */
 [data-page="home"] .welcome { padding-top: var(--space-xl); }
-[data-page="home"] .welcome-greeting { color: var(--burgundy); }
+[data-page="home"] .welcome-greeting { color: var(--burgundy); text-wrap: balance; }
 [data-page="home"] .welcome-when { display: flex; flex-direction: column; align-items: center; gap: var(--space-3xs); font-size: var(--step-1); }
 [data-page="home"] .welcome-dates { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--step-2); line-height: 1.15; text-wrap: balance; }
 [data-page="home"] .countdown { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-s) var(--space-m); font-family: var(--font-display); }
@@ -1315,6 +1315,8 @@ html[data-film="idle"] .env-sheen { opacity: 1; animation: env-sheen 5.5s cubic-
 [data-page="travel"] .drives-list { display: flex; flex-direction: column; gap: var(--space-2xs); }
 [data-page="travel"] .drives-list li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--space-xs); align-items: start; font-size: 1.0625rem; line-height: 1.4; text-wrap: pretty; }
 [data-page="travel"] .drives-list svg { width: 1.25rem; height: 1.25rem; margin-top: 0; color: var(--burgundy); }
+[data-page="travel"] .drives-list li.is-near { font-weight: 600; }
+[data-page="travel"] .drives-list li.is-near ~ li { color: var(--text-muted); }
 [data-page="travel"] .drives-more .drives-list { margin-top: var(--space-2xs); }
 [data-page="travel"] .drives-more { margin-top: var(--space-3xs); }
 [data-page="travel"] .drives-more summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; text-decoration: underline; text-underline-offset: 0.3em; }
@@ -1412,6 +1414,15 @@ html[data-film="idle"] .env-sheen { opacity: 1; animation: env-sheen 5.5s cubic-
 [data-page="travel"] .hotel-block-label { font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-text); }
 [data-page="travel"] .hotel-block-title { font-family: var(--font-display); font-size: var(--step-1); line-height: 1.2; color: var(--burgundy); }
 [data-page="travel"] .hotel-block-note { font-size: var(--step--1); color: var(--text-muted); }
+[data-page="travel"] .hotel-dates { font-size: var(--step--1); color: var(--text-muted); }
+
+/* Two block hotels: equal cards side by side on wide screens, photo on top */
+@media (min-width: 48rem) {
+  [data-page="travel"] .hotel-list.is-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  [data-page="travel"] .hotel-list.is-pair .hotel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  [data-page="travel"] .hotel-list.is-pair .hotel-photo,
+  [data-page="travel"] .hotel-list.is-pair .hotel-photo.is-empty { aspect-ratio: 16 / 9; min-height: 0; }
+}
 [data-page="travel"] .hotel-actions { padding-top: 0; }
 [data-page="travel"] .hotel-actions .btn { flex: 0 1 auto; }
 [data-page="travel"] .hotel-actions .btn--primary { flex-basis: auto; }

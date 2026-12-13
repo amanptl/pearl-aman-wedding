@@ -147,7 +147,8 @@ export function mountGuests(el, api) {
     const evSel = h("select", { "aria-label": "Filter by event" }, h("option", { value: "" }, "All events"), evs.map((e) => h("option", { value: e.id, selected: S.event === e.id }, `Invited to ${e.name || e.id}`)));
     evSel.addEventListener("change", () => { S.event = evSel.value; renderTable(); });
     const sideSel = h("select", { "aria-label": "Filter by side" }, h("option", { value: "" }, "Both sides"),
-      sides().map((sd) => h("option", { value: sd, selected: S.side === sd }, GL.sideLabel(sd))), h("option", { value: "none", selected: S.side === "none" }, "No side"));
+      sides().map((sd) => h("option", { value: sd, selected: S.side === sd }, GL.sideLabel(sd))),
+      households().some((hh) => !hh.side) || S.side === "none" ? h("option", { value: "none", selected: S.side === "none" }, "No side (needs fixing)") : null);
     sideSel.addEventListener("change", () => { S.side = sideSel.value; renderTable(); });
     if (S.wave && S.wave !== "none" && !waves().some((w) => w.id === S.wave)) S.wave = "";
     const waveSel = waves().length ? h("select", { "aria-label": "Filter by wave" }, h("option", { value: "" }, "All waves"),
@@ -183,6 +184,7 @@ export function mountGuests(el, api) {
       h("button.btn.small", { type: "button", onclick: exportCsv }, withIcon("download", "Export CSV")),
       h("button.btn.small", { type: "button", onclick: editWaves }, withIcon("users", "Waves")),
       h("button.btn.small", { type: "button", onclick: editTemplates }, withIcon("chat", "Message text")),
+      h("button.btn.small", { type: "button", onclick: changePassphrase }, withIcon("lock", "Passphrase")),
       count);
 
     tbodyHost = h("div.gm-tablewrap");
@@ -256,9 +258,10 @@ export function mountGuests(el, api) {
       }, "Change invitations", `hh-${hh.code}-ev-${e.id}`));
       return h("td.c-ev", input);
     });
-    const sideIn = h("select.gm-in", { "aria-label": `${label}: side`, "data-field": "side" }, h("option", { value: "" }, "No side"),
+    const sideIn = h("select.gm-in", { "aria-label": `${label}: side`, "data-field": "side", "aria-invalid": hh.side ? null : "true", title: hh.side ? null : "Every household needs a side" },
+      hh.side ? null : h("option", { value: "", disabled: true, selected: true }, "Pick a side"),
       sides().map((sd) => h("option", { value: sd, selected: GL.sideKey(hh.side) === GL.sideKey(sd) && !!hh.side }, sd)));
-    sideIn.addEventListener("change", () => { editHousehold(hh.code, (x) => { if (sideIn.value) x.side = sideIn.value; else delete x.side; }, "Change side"); });
+    sideIn.addEventListener("change", () => { if (!sideIn.value) return; editHousehold(hh.code, (x) => { x.side = sideIn.value; }, "Change side"); renderTable(); });
     let waveCell = null;
     if (waves().length) {
       const ws = h("select.gm-in", { "aria-label": `${label}: wave`, "data-field": "wave" }, h("option", { value: "" }, "No wave"),
@@ -271,7 +274,7 @@ export function mountGuests(el, api) {
 
   /* ---------- household actions ---------- */
   function addHousehold() {
-    const keepSide = S.side && S.side !== "none" ? S.side : "";
+    const keepSide = (S.side && S.side !== "none" ? S.side : "") || sides().find((s) => s === prefSide()) || sides()[0] || "";
     S.q = ""; S.tag = ""; S.event = ""; S.wave = "";
     const list = clone(households());
     const hh = makeHousehold({ id: `hh-${randomCode(6).toLowerCase()}`, household: "New household", members: [], seats: 2, eventIds: [], eventSeats: {} }, new Set(list.map((x) => x.code)));
@@ -366,6 +369,39 @@ export function mountGuests(el, api) {
           api.refreshPreview();
         },
       }],
+    });
+  }
+
+  /** Pick a new guest list passphrase. It takes effect when the guest list is next published. */
+  function changePassphrase() {
+    const field = (label, auto) => h("input", { type: "password", "aria-label": label, placeholder: label, autocomplete: auto });
+    const cur = field("Current passphrase", "current-password");
+    const next = field("New passphrase", "new-password");
+    const again = field("Repeat the new passphrase", "new-password");
+    const note = h("p.dlg-note", { role: "alert" });
+    const pending = !!api.app.newPassphrase;
+    const submit = (close) => {
+      note.className = "dlg-note err";
+      const err = (t) => { note.textContent = t; };
+      if (cur.value !== api.app.passphrase) return err("The current passphrase isn't right.");
+      if (next.value.length < 12) return err("Use at least 12 characters. A few unrelated words work well.");
+      if (next.value === cur.value) return err("The new passphrase is the same as the current one.");
+      if (/^dev-?passphrase$/i.test(next.value.trim())) return err("That passphrase is used by the test suite. Choose another.");
+      if (next.value !== again.value) return err("The two new passphrases don't match.");
+      api.app.setNewPassphrase(next.value);
+      close(true);
+      api.toast("New passphrase set. Publish to lock the guest list with it. Until then the current one still works.", { ms: 7000 });
+    };
+    let closeDlg;
+    [cur, next, again].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(closeDlg); } }));
+    api.dialog({
+      title: "Change the guest list passphrase",
+      body: h("div.unlock",
+        h("p.dlg-msg", "The passphrase locks your households, their personal links, private events and the RSVP admin key. Write the new one down somewhere safe: if it is lost, the guest list cannot be recovered."),
+        pending ? h("p.dlg-note", "A new passphrase is already waiting to be published. Saving another replaces it.") : null,
+        cur, next, again, note),
+      actions: [{ label: "Cancel", value: false }, { label: "Set new passphrase", primary: true, keepOpen: true, onClick: (close) => submit(close) }],
+      onOpen: (d, close) => { closeDlg = close; },
     });
   }
 
@@ -481,14 +517,13 @@ export function mountGuests(el, api) {
     const guide = GL.householdsGuideGrid(evs, presets(), { waves: waves(), sides: sd });
     const choices = [
       ...sd.map((s) => ({ id: `side:${s}`, label: `${GL.sideLabel(s)} list`, note: plural(onSide(s).length, "household"), list: () => onSide(s), file: `guest-list-${GL.slug(s)}.xlsx` })),
-      ...(households().some((hh) => !hh.side) ? [{ id: "noside", label: "Households with no side", note: plural(households().filter((hh) => !hh.side).length, "household"), list: () => households().filter((hh) => !hh.side), file: "guest-list-no-side.xlsx" }] : []),
-      { id: "all", label: "Everyone", note: plural(households().length, "household"), list: () => households(), file: "guest-list-everyone.xlsx" },
+      { id: "all", label: "Everyone", note: `${plural(households().length, "household")} · to read, not to upload`, list: () => households(), file: "guest-list-everyone.xlsx" },
       { id: "blank", label: "Blank template", note: "two example rows", list: null, file: "households-template.xlsx" },
     ];
     const pref = prefSide();
     let pick = choices.find((c) => c.id === `side:${pref}`)?.id || choices[0].id;
     const box = h("div.gm-dl", { role: "radiogroup", "aria-label": "Which list" },
-      h("p.dlg-msg", "Download a list, edit it in Excel (add rows, change names or numbers), then upload it with Import CSV / Excel. Each row keeps its personal link."),
+      h("p.dlg-msg", "Download a side's list, edit it in Excel (add rows with no code, delete rows, change names or numbers), then upload it with Import CSV / Excel. It replaces that side's list; each row with a code keeps its personal link."),
       ...choices.map((c) => {
         const r = h("input", { type: "radio", name: "gm-dl", value: c.id, checked: c.id === pick });
         r.addEventListener("change", () => { pick = c.id; });
@@ -499,7 +534,7 @@ export function mountGuests(el, api) {
       actions: [{ label: "Cancel", value: false }, { label: "Download", primary: true, keepOpen: true, onClick: async (close) => {
         const c = choices.find((x) => x.id === pick);
         try {
-          const grid = c.list ? GL.householdsTemplateGrid(evs, { households: c.list(), waves: waves(), linkFor }) : GL.householdsTemplateGrid(evs, { sides: sd });
+          const grid = c.list ? GL.householdsTemplateGrid(evs, { households: c.list(), waves: waves(), linkFor }) : GL.householdsTemplateGrid(evs);
           await writeWorkbook(grid, c.file, guide);
           if (c.id.startsWith("side:")) savePrefSide(c.id.slice(5));
           close(true);
@@ -511,7 +546,7 @@ export function mountGuests(el, api) {
 
   function importCsv() {
     const evs = events(), sd = sides();
-    const opt = { side: sd.find((s) => s === prefSide()) || "", mode: "merge", wave: "" };
+    const opt = { side: sd.find((s) => s === prefSide()) || "", wave: "" };
     const unsent = waves().filter((w) => !w.sent);
     opt.wave = unsent.length ? unsent[unsent.length - 1].id : "";
     let csvRows = null, parsed = null, applyBtn = null, ack = false;
@@ -521,22 +556,16 @@ export function mountGuests(el, api) {
     const out = h("div.gm-prev", { "aria-live": "polite" });
 
     const sideSel = h("select.gm-in", { "aria-label": "Whose list is this?" },
-      h("option", { value: "" }, "Mixed: use the side column"), sd.map((s) => h("option", { value: s, selected: opt.side === s }, `${GL.sideLabel(s)} list`)));
-    const modeBox = h("div.gm-modes", { role: "radiogroup", "aria-label": "What should the import do?" });
+      h("option", { value: "", disabled: true, selected: !opt.side }, "Pick a side"), sd.map((s) => h("option", { value: s, selected: opt.side === s }, `${GL.sideLabel(s)} list`)));
+    const modeNote = h("p.muted");
     const waveSel = h("select.gm-in", { "aria-label": "New households go to" },
       h("option", { value: "" }, "No wave (live when you publish)"), waves().map((w) => h("option", { value: w.id, selected: opt.wave === w.id }, `${w.name}${w.sent ? "" : " (not sent: held back)"}`)));
     const drawModes = () => {
-      const who = opt.side ? `${GL.sideLabel(opt.side)}` : "a side";
-      modeBox.replaceChildren(...[
-        ["merge", "Add and update", "New rows are added, matching households are updated. Nobody is removed."],
-        ["replace", `Replace ${who} list`, opt.side ? `Also removes ${GL.sideLabel(opt.side)} households that aren't in this file. The other side's list is never touched.` : "Pick whose list this is first."],
-      ].map(([id, label, note]) => {
-        const r = h("input", { type: "radio", name: "gm-mode", value: id, checked: opt.mode === id, disabled: id === "replace" && !opt.side });
-        r.addEventListener("change", () => { opt.mode = id; refresh(); });
-        return h("label.gm-opt", r, h("span", h("strong", label), h("small.muted", ` ${note}`)));
-      }));
+      modeNote.textContent = opt.side
+        ? `This file replaces ${GL.sideLabel(opt.side)} list: rows with a code update that household, rows without one are added as new, and ${GL.sideLabel(opt.side)} households not in the file are removed. The other side is never touched.`
+        : "The file replaces one side's whole list. Pick whose list it is.";
     };
-    sideSel.addEventListener("change", () => { opt.side = sideSel.value; if (!opt.side) opt.mode = "merge"; else savePrefSide(opt.side); drawModes(); refresh(); });
+    sideSel.addEventListener("change", () => { opt.side = sideSel.value; if (opt.side) savePrefSide(opt.side); drawModes(); refresh(); });
     waveSel.addEventListener("change", () => { opt.wave = waveSel.value; refresh(); });
     drawModes();
 
@@ -547,7 +576,7 @@ export function mountGuests(el, api) {
         out.replaceChildren(h("p.muted", "Choose your Excel file (the one from Download Excel works best), or paste CSV text."));
         return setBtn("Import", false);
       }
-      parsed = GL.importRows(csvRows, { events: evs, presets: presets(), existing: households(), waves: waves(), side: opt.side, mode: opt.mode, defaultWave: opt.wave, sides: sd });
+      parsed = GL.importRows(csvRows, { events: evs, presets: presets(), existing: households(), waves: waves(), side: opt.side, defaultWave: opt.wave, sides: sd });
       if (parsed.headerErrors.length) { out.replaceChildren(h("p.dlg-note.err", parsed.headerErrors.join(" "))); parsed = null; return setBtn("Nothing to import", false); }
       const by = (a) => parsed.rows.filter((r) => r.action === a);
       const adds = by("add"), ups = by("update"), same = by("same"), bad = by("error"), rem = parsed.removals;
@@ -615,7 +644,7 @@ export function mountGuests(el, api) {
         h("div.gm-impopts",
           h("label.gm-l", "Whose list is this?", sideSel),
           waves().length ? h("label.gm-l", "New households go to", waveSel) : null),
-        modeBox,
+        modeNote,
         h("div.row", file, h("button.link", { type: "button", onclick: downloadExcelDialog }, "Download Excel")),
         h("details.gm-paste", h("summary", "Or paste CSV text"), text),
         out),

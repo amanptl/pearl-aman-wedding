@@ -51,12 +51,41 @@ test("travel: shuttle table stays hidden unless the viewer can see that event", 
   await expect(page.locator('[data-page="travel"] .shuttle-table')).toHaveCount(0);
 });
 
-test("travel: placeholder hotel has no negotiated rate and shows coming-soon intro", async ({ page }) => {
+test("travel: hotel without a code shows coming soon beside a bookable one", async ({ page }) => {
   await open(page, "/#travel");
   const card = page.locator("#hotel-hotel-ehcc");
   await expect(card).toBeVisible();
   await expect(card.locator(".badge--outline")).toHaveCount(0);
-  await expect(page.locator("#stay .sec-intro")).toContainText(/coming soon/i);
+  await expect(card.locator(".hotel-block.is-soon")).toContainText(/coming soon/i);
+  await expect(card.locator(".btn--soon")).toBeVisible();
+  const wyn = page.locator("#hotel-hotel-wyndham");
+  await expect(wyn.locator(".hotel-dates")).toContainText(/3 nights/);
+  await expect(wyn.locator(".hotel-block-note")).toContainText("fills in the code");
+  await expect(page.locator("#stay .sec-intro")).toContainText(/reserved rooms/i);
+});
+
+const TIMES_CIS = { name: "Council of India Societies of Edmonton", address: "9504 37 Ave NW, Edmonton, AB T6E 5N2", lat: 53.4722, lng: -113.4767 };
+const TIMES_GI = { name: "The Grand Imperial", address: "3840 76 Ave NW, Edmonton, AB T6B 3B9", lat: 53.5125, lng: -113.4011 };
+const timesEv = (id, name, day, venue) => ({ id, name, start: `2027-07-${day}T17:00`, end: `2027-07-${day}T21:00`, venue });
+const TIMES_ALL = [timesEv("mehndi", "Mehendi", 23, TIMES_CIS), timesEv("sangeet", "Sangeet", 24, TIMES_CIS), timesEv("wedding", "Wedding", 25, TIMES_GI)];
+async function openWithEvents(page, events) {
+  const guest = { code: "TIMES2345", household: "Test Family", members: [{ id: "m1", name: "Test Guest" }], plusOnes: 0, eventIds: events.map((e) => e.id), privateEvents: events };
+  await page.route("**/tests/fixtures/guest-times.json", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(guest) }));
+  await open(page, "/?guest=tests/fixtures/guest-times.json#travel");
+}
+
+test("travel: fixed venue times, closest first", async ({ page }) => {
+  await openWithEvents(page, TIMES_ALL);
+  const ehcc = page.locator("#hotel-hotel-ehcc .drives-list li"), wyn = page.locator("#hotel-hotel-wyndham .drives-list li");
+  await expect(ehcc).toHaveText(["A short walk to Wedding", "~11 min to Mehendi & Sangeet"]);
+  await expect(ehcc.first()).toHaveClass(/is-near/);
+  await expect(wyn).toHaveText(["~5 min to Mehendi & Sangeet", "~12 min to Wedding"]);
+});
+
+test("travel: venue times name only the household's own events", async ({ page }) => {
+  await openWithEvents(page, TIMES_ALL.slice(0, 2));
+  await expect(page.locator("#hotel-hotel-ehcc .drives-list li")).toHaveText(["~11 min to Mehendi & Sangeet"]);
+  await expect(page.locator("#stay .drives-list")).not.toContainText(["Wedding"]);
 });
 
 test("travel: segmented control scrolls and deep links work", async ({ page }) => {

@@ -144,17 +144,16 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
  * side, wave, tags, events (ids, a preset name, or "mehndi:4; wedding:2"), code. Older files with plusOnes instead of guests
  * get names + plus-ones.
  *
- * Matching an existing household: by `code` first (so a downloaded sheet can rename households), then by name, preferring
- * the same side. A name that only exists on the other side's list is a problem row, so the two families never overwrite
- * each other or add the same household twice.
+ * A file is always one side's whole list. Only the code says which household a row is: a row with a code updates that
+ * household, a row without one is a new household (names may repeat: two Sharma Families are two rows), and that side's
+ * households whose code isn't in the file are removed. The side column, if any, is ignored: every row lands on `side`.
  *
- * Options: `side` is whose list the file is (used for rows with no side cell, and for "replace"); `mode` "merge" (add and
- * update; everything else stays) or "replace" (also remove that side's households that aren't in the file);
- * `defaultWave` is the wave id new households go to when their wave cell is empty.
+ * Options: `side` is whose list the file is (required); `defaultWave` is the wave id new households go to when their
+ * wave cell is empty.
  *
  * @returns {{headerErrors:string[], rows:{line:number, action:"add"|"update"|"same"|"error", errors:string[], warnings:string[], changes:string[], data:object, existingCode?:string}[], removals:object[]}}
  */
-export function importRows(csvRows, { events, presets = [], existing = [], waves = [], side = "", mode = "merge", defaultWave = "", sides } = {}) {
+export function importRows(csvRows, { events, presets = [], existing = [], waves = [], side = "", defaultWave = "", sides } = {}) {
   const out = { headerErrors: [], rows: [], removals: [] };
   if (!csvRows.length) { out.headerErrors.push("The file is empty."); return out; }
   const head = csvRows[0].map((h) => String(h).trim().toLowerCase().replace(/[\s_-]+/g, ""));
@@ -163,15 +162,14 @@ export function importRows(csvRows, { events, presets = [], existing = [], waves
   if (ci.household < 0) out.headerErrors.push('Missing a "household" column.');
   if (ci.seats < 0 && ci.members < 0 && ci.events < 0) out.headerErrors.push('Missing a "guests" or "events" column (how many people the household may bring).');
   if (out.headerErrors.length) return out;
+  const fileSide = canonSide(side, sides || knownSides(null, existing));
+  if (!fileSide) { out.headerErrors.push("Pick whose list this is."); return out; }
   const ids = new Set(events.map((e) => e.id));
   const evName = (id) => events.find((e) => e.id === id)?.name || id;
-  const known = sides || knownSides(null, existing);
-  const fileSide = canonSide(side, known);
   const byCode = new Map(existing.map((h) => [String(h.code).toUpperCase(), h]));
   const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
   const waveByName = (raw) => waves.find((w) => norm(w.name) === norm(raw) || w.id === raw.trim());
   const waveName = (id) => waves.find((w) => w.id === id)?.name || "no wave";
-  const seen = new Set();
   const matched = new Map(); // code -> first line that speaks for it (even a problem row, so "replace" never removes it)
 
   csvRows.slice(1).forEach((r, i) => {
@@ -210,21 +208,15 @@ export function importRows(csvRows, { events, presets = [], existing = [], waves
 
     // Which existing household is this row?
     const codeRaw = get("code").toUpperCase();
-    const sideCell = canonSide(get("side"), known);
     let prev = null;
     if (codeRaw) {
       prev = byCode.get(codeRaw) || null;
       if (!prev) errors.push(`No household has the code ${codeRaw}. Clear the code cell to add it as a new household.`);
-    } else if (household) {
-      const same = existing.filter((h) => norm(h.household) === norm(household));
-      const want = sideCell || fileSide;
-      prev = same.find((h) => sideKey(h.side) === sideKey(want)) || same.find((h) => !h.side) || null;
-      const other = same.find((h) => h !== prev && h.side);
-      if (!prev && other) errors.push(`Already on ${sideLabel(other.side)} list. Change it there, or give this row a different name.`);
+      else if (prev.side && sideKey(prev.side) !== sideKey(fileSide)) { errors.push(`That code is on ${sideLabel(prev.side)} list. Import it with that list, or move it in the table.`); prev = null; }
     }
     if (prev && matched.has(prev.code)) errors.push(`Same household as row ${matched.get(prev.code)}`);
     else if (prev) matched.set(prev.code, i + 2);
-    const rowSide = sideCell || (prev ? prev.side || fileSide : fileSide) || "";
+    const rowSide = fileSide;
 
     // Wave: a name from Waves, "none" to clear, blank = keep (existing) or the import's default (new).
     const wRaw = get("wave");
@@ -238,9 +230,6 @@ export function importRows(csvRows, { events, presets = [], existing = [], waves
       }
     }
 
-    const key = codeRaw || `${sideKey(rowSide)}|${norm(household)}`;
-    if (household && seen.has(key)) errors.push("Appears twice in this file");
-    seen.add(key);
     if (!eventIds.length && !errors.length) warnings.push("Not invited to any event");
     const data = { household, members, tags, eventIds, seats: Number.isInteger(seats) && seats > 0 ? Math.min(seats, MAX_SEATS) : 1, side: rowSide, wave };
     if (eventSeats) data.eventSeats = eventSeats;
@@ -264,10 +253,8 @@ export function importRows(csvRows, { events, presets = [], existing = [], waves
     out.rows.push({ line: i + 2, action: errors.length ? "error" : prev ? (changes.length ? "update" : "same") : "add", errors, warnings, changes, data, existingCode: prev?.code });
   });
 
-  if (mode === "replace" && fileSide) {
-    out.removals = existing.filter((h) => sideKey(h.side) === sideKey(fileSide) && !matched.has(h.code))
-      .map((h) => ({ code: h.code, household: h.household, side: h.side, live: !isHeld(h, waves) }));
-  }
+  out.removals = existing.filter((h) => sideKey(h.side) === sideKey(fileSide) && !matched.has(h.code))
+    .map((h) => ({ code: h.code, household: h.household, side: h.side, live: !isHeld(h, waves) }));
   return out;
 }
 
@@ -335,26 +322,25 @@ export function matchEventHeader(header, events) {
  * The code column ties each row to its household (and its link), so renames and edits land on the right invitation.
  * @returns {string[][]}
  */
-export function householdsTemplateGrid(events, { examples = true, households = null, waves = [], linkFor = null, sides = [] } = {}) {
+export function householdsTemplateGrid(events, { examples = true, households = null, waves = [], linkFor = null } = {}) {
   const evs = events || [];
   if (!evs.length) {
     const head = ["household", "guests", "members", "tags", "events"];
     if (!examples) return [head];
     return [head, ["Sharma Family", "4", "Raj Sharma; Priya Sharma", "close-family", "all"], ["Maria Garcia", "2", "", "friends", "Friends"]];
   }
-  const head = ["household", "members", "side", "wave", "tags", ...evs.map((e) => e.name || e.id), "code", "personal link"];
+  const head = ["household", "members", "wave", "tags", ...evs.map((e) => e.name || e.id), "code", "personal link"];
   if (households) {
-    return [head, ...households.map((h) => [h.household, (h.members || []).map((m) => m.name).join("; "), h.side || "", waveNameOf(h, waves), (h.tags || []).join("; "),
+    return [head, ...households.map((h) => [h.household, (h.members || []).map((m) => m.name).join("; "), waveNameOf(h, waves), (h.tags || []).join("; "),
       ...evs.map((e) => String(eventSeatsOf(h, e.id))), h.code, linkFor ? linkFor(h) : ""])];
   }
   if (!examples) return [head];
-  const [s1 = "", s2 = ""] = sides;
   const all = evs.map(() => "4");
   const weddingOnly = evs.map((e) => (/wedding/i.test(e.id) || /wedding/i.test(e.name || "") ? "2" : "0"));
   return [
     head,
-    ["Sharma Family", "Raj Sharma; Priya Sharma", s1, "", "close-family", ...all, "", ""],
-    ["Maria Garcia", "", s2 || s1, "", "friends", ...weddingOnly, "", ""],
+    ["Sharma Family", "Raj Sharma; Priya Sharma", "", "close-family", ...all, "", ""],
+    ["Maria Garcia", "", "", "friends", ...weddingOnly, "", ""],
   ];
 }
 
@@ -368,10 +354,10 @@ export function householdsGuideGrid(events, presets, { waves = [], sides = [] } 
   const rows = [
     ["How to fill the Households sheet"],
     [""],
+    [`This file is one side's whole guest list${sides.length ? ` (${sides.join(" or ")})` : ""}. You pick which side when you upload it.`],
     ["Each row is one invitation (one household, with one personal link)."],
-    ["household: required. The name on the invitation, for example Sharma Family."],
+    ["household: required. The name on the invitation, for example Sharma Family. Two households may share a name."],
     ["members: optional names, separated with ; (used for name lookup on the site)."],
-    [`side: whose list the household is on${sides.length ? ` (${sides.join(" or ")})` : ""}. Leave it blank and the side you pick when uploading is used.`],
     [waves.length ? `wave: which round of invitations (${waves.map((w) => w.name).join(", ")}). Leave it blank to keep it as it is, or write none.` : "wave: leave blank for now (add waves on the Guests tab to send invitations in rounds)."],
     ["tags: optional groups, separated with ; (for example close-family or friends)."],
   ];
@@ -384,11 +370,13 @@ export function householdsGuideGrid(events, presets, { waves = [], sides = [] } 
   }
   if (groups.length) rows.push([`Group names you can use: ${groups.join(", ")}.`]);
   rows.push([""]);
-  rows.push(["code: leave it as it is. It keeps each row tied to its invitation, so you can rename a household without changing its link."]);
-  rows.push(["New households: add a row and leave the code blank. They get their own link when you import."]);
+  rows.push(["code: leave it as it is. It is the only thing that ties a row to its invitation, so you can rename a household without changing its link."]);
+  rows.push(["New households: add a row and leave the code blank. Every row without a code becomes a new household with its own link."]);
+  rows.push(["Removing a household: delete its row. Households on this side whose code is not in the file are removed when you import."]);
   rows.push(["personal link: for your reference only. It is ignored when you upload."]);
   rows.push([""]);
-  rows.push(["Uploading: Guests tab, Import CSV / Excel. Pick whose list it is, then either add and update, or replace that side's whole list."]);
+  rows.push(["Uploading: Guests tab, Import CSV / Excel. Pick whose list it is; the file replaces that side's list. The other side is never touched."]);
+  rows.push(["Download a fresh copy before editing: an old file would undo changes made since, and remove households added since."]);
   rows.push(["Nothing changes until you press Import, and nothing goes live until you Publish."]);
   rows.push(["If this file came from Blank template, delete the two example rows first."]);
   return rows;
