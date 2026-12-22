@@ -122,12 +122,15 @@
       "lng": -113.411296,
       "phone": "+1 780 468 5400",
       "perks": [
-        "Free parking",
-        "On-site restaurant",
-        "Pool"
+        "Free Hot Breakfast*",
+        "Free Parking",
+        "Free Wi-Fi",
+        "Pool, Hot Tub & Steam Room",
+        "On-Site Restaurant",
+        "Gym"
       ],
       "driveMinutes": {},
-      "notes": "",
+      "notes": "Rates include hot breakfast for up to 2 guests per room; additional guests are $10 each (breakfast included).",
       "travelTimes": [
         {
           "venue": "Grand Imperial",
@@ -167,9 +170,12 @@
       "lng": -113.493775,
       "phone": "+1 825 901 4946",
       "perks": [
-        "Free breakfast",
-        "Free heated parking",
-        "Saltwater pool"
+        "Free Breakfast",
+        "Free Wi-Fi",
+        "Free Underground Parking",
+        "Pool, Hot Tub & Sauna",
+        "Gym",
+        "On-Site Restaurant"
       ],
       "driveMinutes": {},
       "travelTimes": [
