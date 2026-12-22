@@ -34,6 +34,18 @@ test("round trip: admin bundle and household record", async () => {
   assert.equal(g.members[0].id, "m1");
 });
 
+test("guest records keep the household side", async () => {
+  const list = hh();
+  list[0].side = "Pearl";
+  list[1].side = "Aman";
+  const { guestsJson, adminJson } = await build(list);
+  const admin = await openAdmin(adminJson, "pw");
+  const open = async (h) => decryptJSON(await deriveKey(h.code, guestsJson.kdf.salt, guestsJson.kdf.iter), guestsJson.records[await sha256Hex(h.code)]);
+  assert.equal((await open(admin.households[0])).side, "Pearl");
+  assert.equal((await open(admin.households[1])).side, "Aman");
+  assert.equal((await open(admin.households[2])).side, undefined);
+});
+
 test("wrong passphrase rejects clearly", async () => {
   const { adminJson } = await build();
   await assert.rejects(openAdmin(adminJson, "nope"), { message: "Wrong passphrase" });
@@ -113,6 +125,19 @@ test("displayGreeting drops a leading Dear and keeps a custom line", () => {
   assert.equal(displayGreeting("  dear  Jordan & Sam Walker"), "Jordan & Sam Walker");
   assert.equal(displayGreeting("Hi Raj"), "Hi Raj");
   assert.equal(displayGreeting(""), "");
+});
+
+test("coupleNames puts the guest's own partner first", async () => {
+  const { coupleNames, sideKey } = await import("../../src/lib/guestfiles.js");
+  const site = { couple: { first: "Pearl", second: "Aman" } };
+  assert.equal(sideKey("Pearl's side"), "pearl");
+  assert.equal(sideKey("AMAN SIDE"), "aman");
+  assert.deepEqual(coupleNames(site, null), { first: "Pearl", second: "Aman", firstPath: "site.couple.first", secondPath: "site.couple.second" });
+  assert.deepEqual(coupleNames(site, { side: "Pearl" }), { first: "Pearl", second: "Aman", firstPath: "site.couple.first", secondPath: "site.couple.second" });
+  assert.deepEqual(coupleNames(site, { side: "pearl's side" }), { first: "Pearl", second: "Aman", firstPath: "site.couple.first", secondPath: "site.couple.second" });
+  assert.deepEqual(coupleNames(site, { side: "Aman" }), { first: "Aman", second: "Pearl", firstPath: "site.couple.second", secondPath: "site.couple.first" });
+  assert.deepEqual(coupleNames(site, { side: "Aman's side" }), { first: "Aman", second: "Pearl", firstPath: "site.couple.second", secondPath: "site.couple.first" });
+  assert.deepEqual(coupleNames(site, { side: "Friends" }), { first: "Pearl", second: "Aman", firstPath: "site.couple.first", secondPath: "site.couple.second" });
 });
 
 test("waves: unsent waves stay out of guests.json; sent ones carry their own reply-by date, never the wave", async () => {

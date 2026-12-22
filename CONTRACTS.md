@@ -114,6 +114,7 @@ Render with `object-fit: cover; object-position: <focal[0]>% <focal[1]>%`. Use `
   members: [{ id: "m1", name: "Raj Sharma" }, { id: "m2", name: "Priya Sharma" }],  // optional names (lookup only)
   privateEvents: [Event, ...],       // full copies of the private events this household is invited to
   tags: ["close-family"],
+  side: "Pearl",                     // optional: whose list this household is on (usually a partner's first name)
   rsvpBy: { date: "2027-03-15", text: "March 15th, 2027" } } // optional: this household's own reply-by date (from its wave)
 ```
 
@@ -131,7 +132,7 @@ Render with `object-fit: cover; object-position: <focal[0]>% <focal[1]>%`. Use `
 { households: [Guest without privateEvents], privateEvents: [Event], rsvpAdminKey }
 ```
 
-- **Sides (admin bundle only):** a household may carry `side` (usually a partner's first name, "Pearl" / "Aman"), so each family keeps its own spreadsheet. The Excel sheet is `household, members, side, wave, tags, <one column per event>, code, personal link`; `code` ties a row to its household (renames keep the link). Import modes: add-and-update, or replace one side's list (removes only that side's households missing from the file). A name that exists only on the other side's list is a problem row. `side` never goes into a guest record.
+- **Sides:** a household may carry `side` (usually a partner's first name, "Pearl" / "Aman"), so each family keeps its own spreadsheet. The Excel sheet is `household, members, side, wave, tags, <one column per event>, code, personal link`; `code` ties a row to its household (renames keep the link). Import modes: add-and-update, or replace one side's list (removes only that side's households missing from the file). A name that exists only on the other side's list is a problem row. The guest record keeps `side` so the home invitation can show that partner's name first.
 - **Invitation waves (admin bundle only):** `waves: [{ id, name, deadline: "YYYY-MM-DD", sent, sentOn? }]` (`sentOn` = the local date the wave was ticked as sent, shown on the Responses dashboard), and a household may carry `wave: <id>`. On publish a household in a wave gets `rsvpBy` in its record (never the wave's id or name); households in a wave with `sent: false` get no record and no name entries, so their links don't work yet. Pages read the date through `rsvpDeadline(content, guest)`: the guest's `rsvpBy`, else `content.rsvp.deadline`/`deadlineText`.
 - **Editor extras in the admin bundle (never in public files):** `presets: [{ id, name, tag, eventIds: [ids] | ["*"] }]` (group presets, `"*"` = every event), `waTemplate` / `waReminder` (WhatsApp message texts with `{greeting} {link} {couple} {household} {deadline}`), and `rsvpAdminKey`. Households may carry an `id` (kept for matching only; it is stripped from guest records).
 - **Editor draft:** `draft.events` holds ALL events (public + private) and `draft._admin` holds `{ households, presets, waTemplate, waReminder, rsvpAdminKey }`. On publish `content.json` gets the public events only; `guests.json` + `admin.enc.json` are rebuilt only when the guest list or private events changed, all in one commit.

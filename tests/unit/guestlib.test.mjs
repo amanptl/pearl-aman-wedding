@@ -54,6 +54,13 @@ test("makeGuestFor copies only the private events the household is invited to", 
   assert.equal(g.id, undefined);
 });
 
+test("makeGuestFor keeps the household side for Preview as", () => {
+  const g = makeGuestFor(hh({ id: "x", side: "Aman", wave: "w1", eventIds: ["wedding"] }), events);
+  assert.equal(g.side, "Aman");
+  assert.equal(g.id, undefined);
+  assert.equal(g.wave, undefined);
+});
+
 test("analyseSummary: headcounts per event against invited seats, awaiting = seats with no reply, replies from households", () => {
   const hs = [
     hh({ code: "C1", household: "One", seats: 4, eventIds: ["wedding", "reception"] }),
