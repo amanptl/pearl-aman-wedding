@@ -114,16 +114,17 @@
       },
       "rate": "",
       "rateNote": "",
-      "bookingUrl": "",
-      "groupCode": "",
-      "bookBy": "",
+      "bookingUrl": "https://edmhotel.ihotelier.com/book/dates-of-stay?groupID=5601411",
+      "groupCode": "2707PEARLA",
+      "bookBy": "2027-06-08",
       "address": "4520 76 Ave NW, Edmonton, AB T6B 0A5",
       "lat": 53.513537,
       "lng": -113.411296,
       "phone": "+1 780 468 5400",
       "perks": [
         "Free parking",
-        "On-site restaurant"
+        "On-site restaurant",
+        "Pool"
       ],
       "driveMinutes": {},
       "notes": "",
@@ -136,7 +137,9 @@
           "venue": "Council of India",
           "minutes": 11
         }
-      ]
+      ],
+      "checkIn": "2026-12-23",
+      "checkOut": "2026-12-26"
     },
     {
       "id": "hotel-wyndham",
