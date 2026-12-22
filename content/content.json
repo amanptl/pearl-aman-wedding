@@ -124,13 +124,10 @@
       "perks": [
         "Free Hot Breakfast*",
         "Free Parking",
-        "Free Wi-Fi",
-        "Pool, Hot Tub & Steam Room",
-        "On-Site Restaurant",
-        "Gym"
+        "Pool , Hot Tub & Steam Room"
       ],
       "driveMinutes": {},
-      "notes": "Rates include hot breakfast for up to 2 guests per room; additional guests are $10 each (breakfast included).",
+      "notes": "* Includes hot breakfast for 2/room (+$10 per extra guest).",
       "travelTimes": [
         {
           "venue": "Grand Imperial",
@@ -141,8 +138,8 @@
           "minutes": 11
         }
       ],
-      "checkIn": "2026-12-23",
-      "checkOut": "2026-12-26"
+      "checkIn": "2027-07-23",
+      "checkOut": "2027-07-26"
     },
     {
       "id": "hotel-wyndham",
@@ -171,11 +168,8 @@
       "phone": "+1 825 901 4946",
       "perks": [
         "Free Breakfast",
-        "Free Wi-Fi",
         "Free Underground Parking",
-        "Pool, Hot Tub & Sauna",
-        "Gym",
-        "On-Site Restaurant"
+        "Pool, Hot Tub & Sauna"
       ],
       "driveMinutes": {},
       "travelTimes": [
