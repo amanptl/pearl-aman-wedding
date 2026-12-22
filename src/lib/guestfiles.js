@@ -88,6 +88,23 @@ export function displayGreeting(greeting) {
   return String(greeting || "").replace(/^\s*dear\s+/i, "").trim();
 }
 
+/** "Pearl's side", "pearl", "PEARL SIDE" all become "pearl", matching the editor's side labels. */
+export const sideKey = (s) => String(s || "").toLowerCase().replace(/['’]s\b/g, "").replace(/\b(side|family|list)\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Display order of the couple's names for this guest. The second partner's guests see that name first.
+ * Paths stay bound to the name actually shown, so the editor still edits the right field.
+ * @returns {{ first: string, second: string, firstPath: string, secondPath: string }}
+ */
+export function coupleNames(site, guest) {
+  const first = site?.couple?.first || "";
+  const second = site?.couple?.second || "";
+  const swap = !!(sideKey(guest?.side) && sideKey(guest.side) === sideKey(second));
+  return swap
+    ? { first: second, second: first, firstPath: "site.couple.second", secondPath: "site.couple.first" }
+    : { first, second, firstPath: "site.couple.first", secondPath: "site.couple.second" };
+}
+
 /** How many people a household may bring overall: max of `eventSeats`, else `seats`, else (older lists) names + plus-ones; 1 to MAX_SEATS. */
 export const MAX_SEATS = 20;
 export function seatsOf(h) {
@@ -191,7 +208,6 @@ export async function buildGuestFiles({ households, privateEvents = [], passphra
     const guest = { ...h, privateEvents: h.eventIds.map((id) => evById.get(id)).filter(Boolean) };
     delete guest.id;
     delete guest.wave;
-    delete guest.side;
     const by = rsvpByFor(h, waves);
     if (by) guest.rsvpBy = by;
     const key = await deriveKey(h.code, salt, iter);

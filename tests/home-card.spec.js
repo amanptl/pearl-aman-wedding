@@ -1,4 +1,5 @@
 import { test, expect } from "./helpers/test.js";
+import fs from "node:fs";
 
 // The home page shows only the days a guest is invited to, and the city (never the wedding venue): not every guest is
 // invited to the wedding itself.
@@ -63,6 +64,39 @@ for (const [who, query] of [["a family invite", "guest=tests/fixtures/guest-fami
     }
   });
 }
+
+async function namesOnCard(page) {
+  return page.locator(".invite-text .inv-name").allTextContents();
+}
+
+async function guestWithSide(page, side) {
+  await page.route("**/tests/fixtures/guest-side.json", async (route) => {
+    const g = JSON.parse(fs.readFileSync("tests/fixtures/guest-family.json", "utf8"));
+    if (side) g.side = side;
+    await route.fulfill({ json: g });
+  });
+}
+
+test("the invitation card shows Pearl then Aman for the plain link and Pearl's side", async ({ page }) => {
+  await page.goto("/?intro=0#home");
+  await page.waitForSelector("html[data-ready]");
+  expect(await namesOnCard(page)).toEqual(["Pearl", "Aman"]);
+  expect(await page.locator('[data-page="home"] h1').textContent()).toMatch(/^Pearl & Aman /);
+
+  await guestWithSide(page, "Pearl's side");
+  await page.goto("/?guest=tests/fixtures/guest-side.json&intro=0#home");
+  await page.waitForSelector("html[data-ready]");
+  expect(await namesOnCard(page)).toEqual(["Pearl", "Aman"]);
+  expect(await page.locator('[data-page="home"] h1').textContent()).toMatch(/^Pearl & Aman /);
+});
+
+test("the invitation card shows Aman then Pearl for Aman's side", async ({ page }) => {
+  await guestWithSide(page, "Aman");
+  await page.goto("/?guest=tests/fixtures/guest-side.json&intro=0#home");
+  await page.waitForSelector("html[data-ready]");
+  expect(await namesOnCard(page)).toEqual(["Aman", "Pearl"]);
+  expect(await page.locator('[data-page="home"] h1').textContent()).toMatch(/^Aman & Pearl /);
+});
 
 test("a Sangeet-only guest sees only the Sangeet's day", async ({ page }) => {
   const c = await card(page, "guest=tests/fixtures/guest-sangeet.json&");

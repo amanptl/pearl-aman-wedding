@@ -1,5 +1,5 @@
 import { html, raw, editAttrs, multiline, imgTag, isEdit } from "../lib/dom.js";
-import { displayGreeting, rsvpDeadline } from "../lib/guestfiles.js";
+import { displayGreeting, rsvpDeadline, coupleNames } from "../lib/guestfiles.js";
 import { formatRange, formatDate, toInstant, nowNext } from "../lib/time.js";
 import { renderLookup } from "./_lookup.js";
 import * as icon from "../lib/icons.js";
@@ -157,7 +157,7 @@ function quickActions(ctx) {
 export default {
   id: "home",
   navLabel: "Home",
-  title: (ctx) => `${ctx.content.site.couple.first} & ${ctx.content.site.couple.second}`,
+  title: (ctx) => { const n = coupleNames(ctx.content.site, ctx.guest); return `${n.first} & ${n.second}`; },
   isEmpty: () => false,
   render(root, ctx) {
     const { site, home } = ctx.content;
@@ -173,9 +173,10 @@ export default {
     // The household name with "Dear" in front, however the stored greeting begins.
     const name = displayGreeting(ctx.guest?.greeting);
     const greeting = name ? `Dear ${name}` : "";
+    const names = coupleNames(site, ctx.guest);
     root.classList.add("page-home");
     root.innerHTML = html`
-      <h1 class="visually-hidden">${site.couple.first} &amp; ${site.couple.second} are getting married in ${site.city || ""}, ${range}</h1>
+      <h1 class="visually-hidden">${names.first} &amp; ${names.second} are getting married in ${site.city || ""}, ${range}</h1>
       <div class="stage">
       <div class="board" data-allow-clip>
         <span class="board-seal" aria-hidden="true"></span>
@@ -199,9 +200,9 @@ export default {
           </svg>
           <div class="invite-text">
             <p class="inv-small" ${editAttrs("multiline", smallPath, { placeholder: "Add invitation wording" })}>${multiline(small)}</p>
-            <p class="inv-name" ${editAttrs("text", "site.couple.first", { placeholder: "First name" })}>${site.couple.first}</p>
+            <p class="inv-name" ${editAttrs("text", names.firstPath, { placeholder: "First name" })}>${names.first}</p>
             <p class="inv-and" aria-hidden="true">and</p>
-            <p class="inv-name" ${editAttrs("text", "site.couple.second", { placeholder: "Second name" })}>${site.couple.second}</p>
+            <p class="inv-name" ${editAttrs("text", names.secondPath, { placeholder: "Second name" })}>${names.second}</p>
             <p class="inv-date">${range}</p>
             ${site.city || edit ? html`<p class="inv-venue"><span ${editAttrs("text", "site.city", { placeholder: "City, country" })}>${site.city || ""}</span></p>` : ""}
           </div>

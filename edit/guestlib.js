@@ -53,7 +53,6 @@ export function makeGuestFor(household, events, waves) {
   const g = clone(household);
   delete g.id;
   delete g.wave;
-  delete g.side;
   const by = rsvpByFor(household, waves);
   if (by) g.rsvpBy = by;
   syncEventSeats(g);
